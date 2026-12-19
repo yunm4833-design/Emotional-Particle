@@ -1,5 +1,7 @@
 # Emotional Particle
 
+0.7.0 preview uses embedded Blender Cycles renders, a live audio scope, grain lights and metal dials. All live graphics use the JUCE editor on the message thread. The plug-in IDs and audio controls are unchanged. Back up the previous bundle before replacing it.
+
 A mood-driven real-time granular audio effect made with JUCE and C++17. Eight moods, 128 fixed grain voices, stereo history/freeze, 800 ms mood morphs, twelve detail controls and an audio-reactive particle interface.
 
 Version 0.6.2 opens Sound Details inside the AU editor so the controls stay visible when the host keeps the window at its current size.

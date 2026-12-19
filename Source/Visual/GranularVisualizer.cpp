@@ -1,9 +1,61 @@
 #include "GranularVisualizer.h"
 #include "../DSP/GranularProcessor.h"
 #include <algorithm>
+#include "PrismData.h"
 #include <cmath>
 namespace granular {
 namespace {
+// The offline camera crop spans x=160..1760 and y=140..780 in the 1920-wide scene.
+// Resource order follows the processor parameter, not the order of the buttons.
+juce::Image loadPlate(int mood) {
+ struct Asset { const char* data; int bytes; };
+ #define PLATE(name) Asset{PrismData::name##_jpg, PrismData::name##_jpgSize}
+ const Asset assets[]={PLATE(Melancholic),PLATE(Anxious),PLATE(Dreamy),PLATE(Calm),
+                       PLATE(Nostalgic),PLATE(Hopeful),PLATE(Lonely),PLATE(Furious)};
+ #undef PLATE
+ const auto& asset=assets[mood];
+ const auto source=juce::ImageFileFormat::loadFrom(asset.data,asset.bytes);
+ if(!source.isValid())return {};
+ juce::Image plate(juce::Image::ARGB,source.getWidth(),source.getHeight(),false,juce::SoftwareImageType());
+ juce::Image::BitmapData src(source,juce::Image::BitmapData::readOnly);
+ juce::Image::BitmapData dst(plate,juce::Image::BitmapData::writeOnly);
+ for(int y=0;y<src.height;++y) {
+  const float vertical=std::min(y/47.f,(src.height-1-y)/145.f);
+  for(int x=0;x<src.width;++x) {
+   const float edge=std::min(x,src.width-1-x)/85.f;
+   const float f=std::min({1.f,vertical,edge});
+   dst.setPixelColour(x,y,src.getPixelColour(x,y).withAlpha(f*f*(3.f-2.f*f)));
+  }
+ }
+ return plate;
+}
+
+// Centre lines in the same coordinates as the Cycles filaments. Live scope
+// displacement and pulse travel are layered on these curves in paint().
+float filament(int m,float u) {
+ const float t=u*2-1;
+ const float e=std::pow(std::max(0.f,1.f-t*t),1.3f);
+ float y=0;
+ switch(m) {
+ case 0: y=407+e*(102*std::cos(t*8+.4f)+32*std::sin(t*13)); break;
+ case 1: {
+  const float h=std::floor(t*45)/45;
+  y=398+e*(91*std::sin(32*h)+57*std::cos(67*h)); break;
+ }
+ case 2: {
+  const float d=(t-.56f)/.24f;
+  y=365+81*t*t+e*(98*std::sin(9.6f*t-.45f)-68*std::sin(5.7f*t+.03f)+36*std::sin(12*t+.42f));
+  return (375+208*std::tanh((y-375)/195)+57*std::exp(-d*d)-140)/640;
+ }
+ case 3: y=417+44*e*std::sin(5*t); break;
+ case 4: y=410+e*(77*std::sin(11*t)+50*std::cos(7*t)); break;
+ case 5: y=428+e*(76*std::sin(11*t+.9f)-104*std::abs(std::sin(t*6.2f))); break;
+ case 6: y=426+e*126*std::sin(6*t); break;
+ default:y=425+e*(94*std::sin(14*t)-98*std::pow(std::sin(24*t),6.f)); break;
+ }
+ return (388+207*std::tanh((y-388)/185)-140)/640;
+}
+
 float grainLight(const GrainEvent& event,float envelope) noexcept {
  if(!std::isfinite(event.sourceLevel)||event.sourceLevel<=0) return 0;
  // Compress the visual range so a soft bass layer still has visible nuclei.
@@ -82,8 +134,16 @@ GranularVisualizer::GranularVisualizer(VisualTelemetry& t):telemetry(t),bloom(ma
 }
 GranularVisualizer::~GranularVisualizer(){stopTimer();}
 void GranularVisualizer::setTheme(juce::Colour b,juce::Colour a,juce::Colour s,int m){
- background=b;accent=a;secondary=s;m=std::clamp(m,0,7);if(m==mood)return;mood=m;
- for(int n=0;n<8;++n)motion[n].setTargetValue(n==m?1.f:0.f);
+ background=b;accent=a;secondary=s;m=std::clamp(m,0,7);if(!firstTheme&&m==mood)return;
+ mood=m;
+ // All editors run on the message thread and share the decoded optical layers.
+ if(!scenes->plates[m].isValid())scenes->plates[m]=loadPlate(m);
+ for(int n=0;n<8;++n) {
+  const float target=n==m?1.f:0.f;
+  if(firstTheme)motion[n].setCurrentAndTargetValue(target);
+  else motion[n].setTargetValue(target);
+ }
+ firstTheme=false;
 }
 void GranularVisualizer::refreshNow(){
  const double now=juce::Time::getMillisecondCounterHiRes()*.001;
@@ -116,7 +176,10 @@ void GranularVisualizer::refreshNow(){
   impact*=std::exp(-dt*10.f);
  }
  impactAge+=dt;
- for(auto& s:motion)s.getNextValue();
+ const int steps=std::max(1,juce::roundToInt(dt*60.f));
+ for(auto& s:motion)s.skip(steps);
+ constexpr float speeds[]={.52f,3.7f,.85f,.29f,.65f,1.1f,.26f,2.7f};
+ for(int n=0;n<8;++n)phaseTime+=dt*speeds[n]*motion[n].getCurrentValue();
  const float anxious=motion[1].getCurrentValue(),calm=motion[3].getCurrentValue();
  constexpr float spring[]={14,114,20,10,18,24,8,100},drag[]={14,7,9,17,11,10,19,6};
  float stiffness=0,damping=0;for(int n=0;n<8;++n){const float weight=std::clamp(motion[n].getCurrentValue(),0.f,1.f);stiffness+=spring[n]*weight;damping+=drag[n]*weight;}
@@ -150,9 +213,42 @@ void GranularVisualizer::paint(juce::Graphics& g) {
  const float width=float(getWidth()),height=float(getHeight());
  if(width<=1||height<=1)return;
 
- const float level=1.f-std::exp(-5.f*rms);
+ const float level=effectEnabled?1.f-std::exp(-5.f*rms):0.f;
+ const juce::Point<float> core{width*.5f,height*(225.f/640.f)};
+ const float zoom=1.f+.009f*level+.032f*impact;
+ const juce::Rectangle<float> bounds(core.x*(1-zoom),core.y*(1-zoom),width*zoom,height*zoom);
+ // Composite back to front. Normalising each pass by accumulated opacity
+ // preserves brightness even when automation interrupts a crossfade.
+ float accumulated=0, orbit=0, tilt=0, density=0;
+ constexpr float radii[]={168,148,194,220,211,166,149,210};
+ constexpr float angles[]={.36f,-.56f,-.31f,.03f,.18f,-.46f,.59f,-.17f};
+ constexpr float counts[]={.70f,.8f,1,.23f,.53f,.7f,.15f,1};
+ const float opacity=effectEnabled?.48f+.52f*std::min(1.f,level*1.3f+impact):.23f;
+ for(int i=0;i<8;++i) {
+  const float w=motion[i].getCurrentValue();
+  if(w<=.001f)continue;
+  const float alpha=std::clamp(w*opacity,0.f,1.f);
+  accumulated+=alpha;
+  g.setOpacity(alpha/std::max(alpha,1.f-opacity+accumulated));
+  g.drawImage(scenes->plates[i],bounds,juce::RectanglePlacement::stretchToFit);
+  orbit+=w*radii[i]; tilt+=w*angles[i]; density+=w*counts[i];
+ }
+ g.setOpacity(1.f);
+ const float energy=effectEnabled?std::min(1.f,.72f*level+impact):0.f;
+ drawBloom(g,bloom,core,height*(.14f+.34f*energy),accent.withAlpha(.68f*energy));
+ drawBloom(g,bloom,core,height*(.09f+.12f*energy),juce::Colours::white.withAlpha(.92f*energy));
+ for(int n=0;n<5;++n) {
+  const float a=phaseTime*(.8f+.18f*n)+n*2.4f;
+  if(std::sin(a)<0&&std::abs(std::cos(a))<.58f)continue;
+  const float r=orbit*width*zoom/1600;
+  const auto pos=core+juce::Point<float>(r*std::cos(a),r*(.31f*std::sin(a)+tilt*std::cos(a)));
+  drawBloom(g,bloom,pos,9+energy*14,secondary.withAlpha(.2f+.78f*energy));
+  g.setColour(juce::Colours::white.withAlpha(.36f+.6f*energy));
+  g.fillEllipse(juce::Rectangle<float>(4,4).withCentre(pos));
+ }
+
  const float swell=level+.85f*impact;
- const float motionTime=time*.6f;
+ const float motionTime=phaseTime;
  const auto wavePoint=[&](float u,float y){return juce::Point<float>(width*(.035f+.93f*u),y);};
  const auto wavePulse=[&](float u) {
   const float distance=std::abs(u-.5f);
@@ -170,14 +266,18 @@ void GranularVisualizer::paint(juce::Graphics& g) {
   const float input=std::isfinite(point.rms)?std::clamp(point.rms,0.f,1.f):0.f;
   const float excursion=(std::isfinite(point.minimum)&&std::isfinite(point.maximum))
       ?std::clamp((point.maximum-point.minimum)*.5f,0.f,1.f):0.f;
-  const float wave=std::sin(u*12.8f-motionTime)*(.035f+.07f*level)
-                  +std::sin(u*24+motionTime*.6f)*.025f*level;
-  centres[n]=height*(.44f+edge*(wave+.10f*mean));
+  float baseline=0;
+  for(int m=0;m<8;++m) {
+   const float weight=motion[m].getCurrentValue();
+   if(weight>.001f)baseline+=weight*filament(m,u);
+  }
+  const float wave=std::sin(u*12.8f-motionTime)*.038f*level;
+  centres[n]=height*(baseline+edge*(wave+.11f*mean));
   amplitudes[n]=height*edge*(.012f*level+.13f*(.65f*input+.35f*excursion)+.09f*wavePulse(u));
  }
 
  // Two bands trace the recent audio amplitude beneath the point cloud.
- if(level+impact>.002f) {
+ if(effectEnabled&&level+impact>.002f) {
   for(int band=0;band<2;++band) {
    const float spread=band==0?2.9f:1.f;
    juce::Path ribbon;
@@ -199,22 +299,23 @@ void GranularVisualizer::paint(juce::Graphics& g) {
   }
  }
 
- for(size_t n=0;n<flow.size();++n) {
+ for(size_t n=0;n<flow.size()&&float(n)<flow.size()*density;++n) {
   const auto& mote=flow[n];
   const bool ribbon=n%3!=0;
   const float pulse=wavePulse(mote.u);
   const int index=std::clamp(int(mote.u*(ribbonSamples-1)),0,ribbonSamples-1);
   auto position=wavePoint(mote.u,centres[index]);
   position.x+=std::sin(motionTime+mote.seed)*(3.f*level+8.f*pulse);
-  position.y+=mote.y*mote.edge*(.15f*height+swell*.24f*height)*(ribbon?.22f:.82f);
+  position.y+=mote.y*mote.edge*(.09f*height+swell*.19f*height)*(ribbon?.22f:.82f);
   position.y+=std::sin(mote.u*20-motionTime+mote.seed)*mote.depth*(4+8*impact);
   const float brightness=(.22f+.78f*mote.depth)*mote.edge*std::clamp(level+pulse,0.f,1.f);
   if(brightness<.008f)continue;
-  const float size=(.85f+mote.radius*.75f)*(1.f+.8f*level+1.15f*pulse);
+  const float size=(.65f+mote.radius*.55f)*(1.f+.8f*level+1.15f*pulse);
   const auto colour=accent.interpolatedWith(secondary,mote.depth>.64f?.85f:.16f);
   g.setColour(colour.interpolatedWith(juce::Colours::white,ribbon?.67f:.22f)
                   .withAlpha(std::clamp(brightness*(ribbon?1.2f:.68f),0.f,1.f)));
-  const auto dot=juce::Rectangle<float>(size,size).withCentre(position);
+  const float glitch=motion[1].getCurrentValue(), rain=motion[0].getCurrentValue();
+  const auto dot=juce::Rectangle<float>(size*(1+glitch*5),size*(1+rain*3)).withCentre(position);
   if(size>3.f)g.fillEllipse(dot);else g.fillRect(dot);
  }
 

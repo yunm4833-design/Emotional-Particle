@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EmotionalParticle VERSION 0.6.3 LANGUAGES C CXX)
+project(EmotionalParticle VERSION 0.7.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(CTest)
@@ -49,6 +49,12 @@ juce_add_plugin(EmotionalParticle
  EDITOR_WANTS_KEYBOARD_FOCUS FALSE COPY_PLUGIN_AFTER_BUILD FALSE
  VST3_CATEGORIES Fx Granular AU_MAIN_TYPE kAudioUnitType_Effect
  AAX_CATEGORY AAX_ePlugInCategory_Effect)
+juce_add_binary_data(PrismArt HEADER_NAME PrismData.h NAMESPACE PrismData SOURCES
+ Assets/OutfitMedium.ttf
+ Assets/Prism/Melancholic.jpg Assets/Prism/Anxious.jpg Assets/Prism/Dreamy.jpg
+ Assets/Prism/Calm.jpg Assets/Prism/Nostalgic.jpg Assets/Prism/Hopeful.jpg
+ Assets/Prism/Lonely.jpg Assets/Prism/Furious.jpg)
+set_target_properties(PrismArt PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 target_sources(EmotionalParticle PRIVATE
  Source/Plugin.cpp Source/DSP/GranularProcessor.cpp
  Source/DSP/MoodPresetManager.cpp Source/Visual/GranularVisualizer.cpp)
@@ -57,7 +63,7 @@ target_compile_definitions(EmotionalParticle PUBLIC
  JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
  JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0
  $<$<BOOL:${EP_VALIDATE_READS}>:GRANULAR_VALIDATE_READS=1>)
-target_link_libraries(EmotionalParticle PRIVATE juce::juce_audio_utils
+target_link_libraries(EmotionalParticle PRIVATE PrismArt juce::juce_audio_utils
  PUBLIC juce::juce_recommended_config_flags)
 if(MSVC)
  target_compile_options(EmotionalParticle PRIVATE /Zi /FS)

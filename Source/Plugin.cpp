@@ -143,9 +143,11 @@ granular::DetailParameters EmotionalProcessor::details() const noexcept {
 }
 
 #include "UI/Typeface.h"
+#include "UI/MetalDial.h"
 #include "UI/RotaryRing.h"
 namespace {
 struct EmotionalLook final:juce::LookAndFeel_V4 {
+ juce::SharedResourcePointer<emotional::MetalDial> dial;
  juce::Colour accent{0xffa8eac8},secondary{0xffe2c68d};
  juce::Font getLabelFont(juce::Label& label) override{auto font=label.getFont();font.setHeight(std::max(17.f,font.getHeight()));return font;}
  juce::Font getTextButtonFont(juce::TextButton&,int height) override{return emotional::font(height>40?20.f:16.f,.015f);}
@@ -153,18 +155,40 @@ struct EmotionalLook final:juce::LookAndFeel_V4 {
  void drawRotarySlider(juce::Graphics& g,int x,int y,int width,int height,float value,float start,float end,juce::Slider& s) override {
   bool macro=s.getComponentID()=="intensity",side=s.getComponentID()=="side";float padding=macro?24.f:12.f;
   auto b=juce::Rectangle<float>(float(x),float(y),float(width),float(height)).reduced(padding);if(!macro)b.removeFromBottom(18);
-  float diameter=std::min(b.getWidth(),b.getHeight());b=juce::Rectangle<float>(diameter,diameter).withCentre(b.getCentre());if(side)b=juce::Rectangle<float>(80,80).withCentre({float(x)+width*.5f,float(y)+73});
+  float diameter=std::min(b.getWidth(),b.getHeight());b=juce::Rectangle<float>(diameter,diameter).withCentre(b.getCentre());if(side)b=juce::Rectangle<float>(98,98).withCentre({float(x)+width*.5f,float(y)+75});
   auto c=b.getCentre();float r=b.getWidth()*.5f;
-  if(macro){g.setGradientFill(juce::ColourGradient(accent.withAlpha(.085f),c.x,c.y,accent.withAlpha(0.f),c.x+r+28,c.y,true));g.fillEllipse(b.expanded(28));g.setColour(accent.withAlpha(.12f));g.drawEllipse(b.expanded(12),1);g.drawEllipse(b.expanded(3),1);}
-  g.setGradientFill(juce::ColourGradient(juce::Colour(0xff263b35),b.getX(),b.getY(),juce::Colour(0xff081411),b.getRight(),b.getBottom(),false));g.fillEllipse(b);
-  g.setColour(accent.withAlpha(.18f));g.drawEllipse(b,1);
-  float ring=r-(macro?9:4);value=std::isfinite(value)?std::clamp(value,0.f,1.f):0.f;const float arcEnd=start+(end-start)*value;
-  g.setColour(accent.withAlpha(.10f));emotional::fillRing(g,c,ring,macro?7.f:2.5f,start,end);
-  if(macro){g.setColour(accent.withAlpha(.12f));emotional::fillRing(g,c,ring,13,start,arcEnd);}
-  g.setColour(accent);emotional::fillRing(g,c,ring,macro?5.f:2.2f,start,arcEnd);float angle=start+(end-start)*value;
-  g.setColour(juce::Colour(0xffeef7eb));g.drawLine(c.x+std::sin(angle)*(r-(macro?45:20)),c.y-std::cos(angle)*(r-(macro?45:20)),c.x+std::sin(angle)*(r-(macro?22:8)),c.y-std::cos(angle)*(r-(macro?22:8)),macro?2.f:1.3f);
-  if(macro){g.setFont(emotional::font(20,.10f));g.drawText("INTENSITY",b.translated(0,-7),juce::Justification::centred);g.setFont(emotional::font(34,.02f));g.drawText(juce::String(int(std::lround(s.getValue()*100)))+"%",b.translated(0,25),juce::Justification::centred);}
-  else {g.setFont(emotional::font(20));g.setColour(juce::Colour(0xffe0ebe4));g.drawText(s.getTextFromValue(s.getValue()),x,side?y:y+height-22,width,26,juce::Justification::centred);}
+  // Tick marks stay outside the sweep. The indicator uses only filled geometry.
+  const int divisions=macro?70:30;
+  const float ring=r*.87f;
+  g.setColour(juce::Colour(0xff060a12));
+  g.fillEllipse(b.reduced(r*.056f).translated(0,r*.055f));
+  g.drawImage(dial->face,b.reduced(r*.19f));
+  for(int i=0;i<=divisions;++i) {
+   const float a=start+(end-start)*i/divisions;
+   const juce::Point<float> axis(std::sin(a),-std::cos(a));
+   g.setColour(i%5==0?accent.withAlpha(.92f):juce::Colour(0xff63757f));
+   g.drawLine({c+axis*(r*.975f),c+axis*(r*(i%5==0?1.051f:1.012f))},i%5==0?1.35f:.8f);
+  }
+  value=std::isfinite(value)?std::clamp(value,0.f,1.f):0.f;
+  const float arcEnd=start+(end-start)*value;
+  g.setColour(juce::Colour(0xff263340));
+  emotional::fillRing(g,c,ring,macro?6.f:2.8f,start,end);
+  g.setColour(accent.withAlpha(.16f));
+  emotional::fillRing(g,c,ring,macro?12.f:5.f,start,arcEnd);
+  g.setColour(accent.brighter(.24f));
+  emotional::fillRing(g,c,ring,macro?4.f:2.f,start,arcEnd);
+  const juce::Point<float> axis(std::sin(arcEnd),-std::cos(arcEnd));
+  g.setColour(juce::Colours::white);
+  g.drawLine({c+axis*(r*.54f),c+axis*(r*.73f)},macro?3.f:1.7f);
+  if(macro){
+   g.setColour(accent);
+   g.setFont(emotional::font(r*.165f,.09f));
+   g.drawText("INTENSITY",b.translated(0,-r*.14f),juce::Justification::centred);
+   g.setColour(juce::Colour(0xfff1f9ff));
+   g.setFont(emotional::font(r*.345f));
+   g.drawText(juce::String(int(std::lround(s.getValue()*100)))+"%",b.translated(0,r*.155f),juce::Justification::centred);
+  }
+  else {g.setFont(emotional::font(20));g.setColour(juce::Colour(0xffe7eff7));g.drawText(s.getTextFromValue(s.getValue()),x,side?y:y+height-22,width,26,juce::Justification::centred);}
  }
  void drawToggleButton(juce::Graphics& g,juce::ToggleButton& b,bool over,bool) override {g.setColour(accent.withAlpha(b.getToggleState()?.8f:over?.5f:.27f));g.drawRoundedRectangle(1,4,14,14,3,1);if(b.getToggleState()){g.fillRoundedRectangle(4,7,8,8,2);}g.setFont(emotional::font(17,.04f));g.setColour(juce::Colour(0xffd4e4da));g.drawText(b.getButtonText(),22,0,b.getWidth()-22,b.getHeight(),juce::Justification::centredLeft);}
  void drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour&,bool over,bool down) override {
@@ -172,7 +196,7 @@ struct EmotionalLook final:juce::LookAndFeel_V4 {
   if(button.getComponentID()=="textOnly"){g.setColour(accent.withAlpha(over?.1f:.02f));g.fillRoundedRectangle(b,10);return;}
   bool on=button.getToggleState();
   if(on){g.setColour(accent.withAlpha(.10f));g.fillRoundedRectangle(b.expanded(2),b.getHeight()*.5f);}
-  g.setGradientFill(juce::ColourGradient(on?accent.brighter(.1f):juce::Colour(0xff243c34).withAlpha(over?.95f:.6f),0,0,on?accent.darker(.25f):juce::Colour(0xff0d1e18).withAlpha(.65f),0,b.getBottom(),false));g.fillRoundedRectangle(b,b.getHeight()*.5f);
+  g.setGradientFill(juce::ColourGradient(on?accent.brighter(.1f):juce::Colour(0xff293741).withAlpha(over?.95f:.6f),0,0,on?accent.darker(.25f):juce::Colour(0xff111923).withAlpha(.65f),0,b.getBottom(),false));g.fillRoundedRectangle(b,b.getHeight()*.5f);
   g.setColour(on?accent.brighter(.4f):accent.withAlpha(down?.6f:.32f));g.drawRoundedRectangle(b,b.getHeight()*.5f,on?1.2f:.8f);
  }
  void drawButtonText(juce::Graphics& g,juce::TextButton& button,bool,bool) override {
@@ -180,7 +204,7 @@ struct EmotionalLook final:juce::LookAndFeel_V4 {
    auto b=button.getLocalBounds().toFloat().reduced(9);auto c=b.getCentre();float r=b.getWidth()*.5f;g.setColour(button.getToggleState()?accent.withAlpha(.2f):accent);
    emotional::fillRing(g,c,r,2,.5f,juce::MathConstants<float>::twoPi-.5f);g.drawLine(c.x,c.y-r-3,c.x,c.y-1,2);return;
   }
-  g.setFont(getTextButtonFont(button,button.getHeight()));g.setColour(button.getToggleState()?juce::Colour(0xff092219):juce::Colour(0xffd5e7dc));g.drawText(button.getButtonText(),button.getLocalBounds(),juce::Justification::centred);
+  g.setFont(getTextButtonFont(button,button.getHeight()));g.setColour(button.getToggleState()?juce::Colour(0xff07131a):juce::Colour(0xffe1eaf2));g.drawText(button.getButtonText(),button.getLocalBounds(),juce::Justification::centred);
  }
 };
 }
@@ -335,13 +359,15 @@ private:
   zoomLabel.setBounds(1226,772,64,32);
   larger.setBounds(1291,772,35,32);
   const bool inlineOpen=expanded&&usesInlineDetails();
-  visualizer.setBounds(140,104,1160,420);
-  intensity.setBounds(inlineOpen?juce::Rectangle<int>(610,310,220,220)
-                                :juce::Rectangle<int>(570,382,300,300));
+  // Maintain the Cycles crop aspect even with the fixed-height AU detail shelf.
+  visualizer.setBounds(inlineOpen?juce::Rectangle<int>(295,111,850,340)
+                                 :juce::Rectangle<int>(120,105,1200,480));
+  intensity.setBounds(inlineOpen?juce::Rectangle<int>(610,313,220,220)
+                                :juce::Rectangle<int>(570,399,300,300));
   trim.setBounds(1080,71,250,28);freeze.setBounds(1180,105,130,28);power.setBounds(1368,31,45,45);
   previous.setBounds(505,40,36,33);next.setBounds(899,40,36,33);
-  const int xs[]={32,32,1300,1300},ys[]={178,371,178,371};for(int n=0;n<4;++n){detailLabels[n].setBounds(xs[n],ys[n],108,24);detailSliders[n].setBounds(xs[n],ys[n]+25,108,125);}
-  for(int n=0;n<8;++n)buttons[n].setBounds(40+n*172,722,160,50);
+  const int xs[]={43,43,1289,1289},ys[]={176,385,176,385};for(int n=0;n<4;++n){detailLabels[n].setBounds(xs[n],ys[n],108,24);detailSliders[n].setBounds(xs[n],ys[n]+25,108,125);}
+  for(int n=0;n<8;++n)buttons[n].setBounds(40+n*172,704,160,48);
   const int panelTop=detailsPanelTop();
   headerDetailsButton.setBounds(610,81,220,31);
   detailsButton.setBounds(610,777,220,30);resetButton.setBounds(1170,panelTop+5,210,30);
@@ -352,14 +378,18 @@ private:
   g.addTransform(juce::AffineTransform::scale(canvasScale));
   g.setGradientFill(juce::ColourGradient(background.brighter(.02f),720,260,background.darker(.65f),720,810,false));g.fillRect(0,0,canvasWidth,layoutHeight());
   g.setGradientFill(juce::ColourGradient(look.accent.withAlpha(.065f),720,360,look.accent.withAlpha(0.f),720,80,true));g.fillEllipse(250,70,940,580);
-  g.setColour(look.accent.withAlpha(.20f));g.fillRoundedRectangle(35,32,8,44,3);g.setColour(look.accent);g.fillRoundedRectangle(38,34,2,40,1);
-  g.setColour(juce::Colour(0xffedf7f0));g.setFont(emotional::font(32,.025f));g.drawText("EMOTIONAL PARTICLE",60,28,410,40,juce::Justification::centredLeft);
+  g.setColour(look.accent.withAlpha(.16f));
+  g.fillRect(32,111,555,1);g.fillRect(853,111,555,1);
+  constexpr int bars[]={9,21,35,24,12,6};
+  g.setColour(look.accent);
+  for(int i=0;i<6;++i)g.fillRoundedRectangle(36.f+i*5,56.f-bars[i]*.5f,2.5f,float(bars[i]),1.f);
+  g.setColour(juce::Colour(0xffedf7f0));g.setFont(emotional::font(32,.025f));g.drawText("EMOTIONAL PARTICLE",83,28,410,40,juce::Justification::centredLeft);
   g.setFont(emotional::font(16,.08f));g.setColour(look.accent.withAlpha(.90f));
   const juce::String subtitle=usesInlineDetails()?"GRANULAR  /  AU " JucePlugin_VersionString
                                                  :"GRANULAR  /  MOOD ENGINE";
-  g.drawText(subtitle,61,73,380,20,juce::Justification::centredLeft);
+  g.drawText(subtitle,84,70,380,20,juce::Justification::centredLeft);
   g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(.065f),505,35,look.accent.withAlpha(.025f),935,78,false));g.fillRoundedRectangle(505,35,430,43,18);g.setColour(look.accent.withAlpha(.25f));g.drawRoundedRectangle(505,35,430,43,18,.8f);
-  g.setColour(juce::Colour(0xffe2f0e8));g.setFont(emotional::font(21,.025f));g.drawText(juce::String(granular::MoodPresetManager::presets[std::max(0,selected)].subtitle).toLowerCase(),550,35,340,43,juce::Justification::centred);
+  g.setColour(juce::Colour(0xffe2f0e8));g.setFont(emotional::font(19,.025f));g.drawText(juce::String(granular::MoodPresetManager::presets[std::max(0,selected)].subtitle),550,35,340,43,juce::Justification::centred);
   g.setFont(emotional::font(16,.02f));g.setColour(look.accent.withAlpha(.7f));g.drawText("OUT",1030,42,40,18,juce::Justification::centredLeft);
   const float meterLevel=juce::jlimit(0.f,1.f,(juce::Decibels::gainToDecibels(peak,-60.f)+60.f)/60.f);
   for(int n=0;n<21;++n){g.setColour(n<meterLevel*21?look.accent:look.accent.withAlpha(.1f));g.fillRoundedRectangle(1082+n*10,43,4,15,1);}

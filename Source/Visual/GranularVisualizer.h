@@ -35,6 +35,7 @@ public:
  void setTheme(juce::Colour background,juce::Colour accent,juce::Colour secondary,int mood);
  void setEffectEnabled(bool enabled) noexcept {effectEnabled=enabled;}
  void refreshNow(); // Message thread only; also used by offline UI verification.
+ bool hasScene() const noexcept {return scenes->plates[mood].isValid();}
  int visibleGrainCount() const noexcept {return visible;}
  double lastPaintMilliseconds() const noexcept {return lastPaintMs;}
  void paint(juce::Graphics&) override;
@@ -43,15 +44,18 @@ private:
  VisualTelemetry& telemetry;
  GrainVisualModel model;
  struct FlowMote {float u,y,seed,radius,depth,edge;};
- std::array<FlowMote,4000> flow {};
+ std::array<FlowMote,1200> flow {};
  juce::Image bloom;
+ struct SceneBank { std::array<juce::Image,8> plates; };
+ juce::SharedResourcePointer<SceneBank> scenes;
+ bool firstTheme=true;
  std::array<ScopePoint,256> history {};
  unsigned historyWrite=0;
  std::array<juce::SmoothedValue<float>,8> motion;
  juce::Colour background{0xff201723},accent{0xffedc591},secondary{0xffd49cdb};
  int mood=2,visible=0;
  bool effectEnabled=true;
- float rms=0,slowRms=0,impact=0,impactAge=1,time=0;
+ float rms=0,slowRms=0,impact=0,impactAge=1,time=0,phaseTime=0;
  double lastFrame=0,lastClockChange=0,lastPaintMs=0;
  std::uint64_t lastClock=0;
 };

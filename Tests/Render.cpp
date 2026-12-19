@@ -171,6 +171,30 @@ int main(int argc,char** argv){
  e.reset();
  e.reset(p.createEditor());
  if(e->getWidth()!=900||e->getHeight()!=506)return 13;
+ // Reopen on each saved mood. This exercises the initial theme as well as
+ // the live transitions, without relying on a host repaint to load assets.
+ for(int m=0;m<8;++m) {
+  p.setCurrentProgram(m);
+  e.reset(p.createEditor());
+  auto* surface=e->getChildComponent(0);
+  granular::GranularVisualizer* view=nullptr;
+  for(auto* child:surface->getChildren())
+   if(auto* v=dynamic_cast<granular::GranularVisualizer*>(child))view=v;
+  if(!view||!view->hasScene())return 17;
+  for(int i=0;i<85;++i)audio();
+  view->refreshNow();
+  auto frame=snapshot();
+  juce::FileOutputStream stream(outDir.getChildFile("scene-"+p.getProgramName(m)+".png"));
+  if(!stream.openedOk()||!juce::PNGImageFormat().writeImageToStream(frame,stream))return 18;
+ }
+ for(int i=0;i<40;++i) {
+  p.setCurrentProgram(i%8);
+  audio();
+  juce::Thread::sleep(18);
+  juce::Timer::callPendingTimersSynchronously();
+  if(i%5==0&&!snapshot().isValid())return 19;
+ }
+ std::cout<<"PASS: eight embedded mood scenes and fast automation during playback\n";
  std::cout<<"PASS: resize buttons, host bounds, persistent scale, detail expansion and parameter bindings\n";
  return 0;
 }
