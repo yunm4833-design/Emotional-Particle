@@ -44,7 +44,7 @@ private:
  VisualTelemetry& telemetry;
  GrainVisualModel model;
  struct FlowMote {float u,y,seed,radius,depth,edge;};
- std::array<FlowMote,1200> flow {};
+ std::array<FlowMote,840> flow {};
  juce::Image bloom;
  struct SceneBank { std::array<juce::Image,8> plates; };
  juce::SharedResourcePointer<SceneBank> scenes;

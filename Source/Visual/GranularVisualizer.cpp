@@ -9,7 +9,7 @@ namespace {
 // Resource order follows the processor parameter, not the order of the buttons.
 juce::Image loadPlate(int mood) {
  struct Asset { const char* data; int bytes; };
- #define PLATE(name) Asset{PrismData::name##_jpg, PrismData::name##_jpgSize}
+ #define PLATE(name) Asset{PrismData::name##_png, PrismData::name##_pngSize}
  const Asset assets[]={PLATE(Melancholic),PLATE(Anxious),PLATE(Dreamy),PLATE(Calm),
                        PLATE(Nostalgic),PLATE(Hopeful),PLATE(Lonely),PLATE(Furious)};
  #undef PLATE
@@ -215,7 +215,7 @@ void GranularVisualizer::paint(juce::Graphics& g) {
 
  const float level=effectEnabled?1.f-std::exp(-5.f*rms):0.f;
  const juce::Point<float> core{width*.5f,height*(225.f/640.f)};
- const float zoom=1.f+.009f*level+.032f*impact;
+ const float zoom=1.f+.032f*impact;
  const juce::Rectangle<float> bounds(core.x*(1-zoom),core.y*(1-zoom),width*zoom,height*zoom);
  // Composite back to front. Normalising each pass by accumulated opacity
  // preserves brightness even when automation interrupts a crossfade.
@@ -309,14 +309,16 @@ void GranularVisualizer::paint(juce::Graphics& g) {
   position.y+=mote.y*mote.edge*(.09f*height+swell*.19f*height)*(ribbon?.22f:.82f);
   position.y+=std::sin(mote.u*20-motionTime+mote.seed)*mote.depth*(4+8*impact);
   const float brightness=(.22f+.78f*mote.depth)*mote.edge*std::clamp(level+pulse,0.f,1.f);
-  if(brightness<.008f)continue;
+  if(brightness<.018f)continue;
   const float size=(.65f+mote.radius*.55f)*(1.f+.8f*level+1.15f*pulse);
   const auto colour=accent.interpolatedWith(secondary,mote.depth>.64f?.85f:.16f);
   g.setColour(colour.interpolatedWith(juce::Colours::white,ribbon?.67f:.22f)
                   .withAlpha(std::clamp(brightness*(ribbon?1.2f:.68f),0.f,1.f)));
   const float glitch=motion[1].getCurrentValue(), rain=motion[0].getCurrentValue();
   const auto dot=juce::Rectangle<float>(size*(1+glitch*5),size*(1+rain*3)).withCentre(position);
-  if(size>3.f)g.fillEllipse(dot);else g.fillRect(dot);
+  // Several hundred sub-pixel ellipses previously created a path per point.
+  // Use raster-aligned specks here. Real voices keep their circular halos.
+  g.fillRect(dot.toNearestInt());
  }
 
  visible=0;

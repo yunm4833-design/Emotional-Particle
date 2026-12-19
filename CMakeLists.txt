@@ -51,9 +51,9 @@ juce_add_plugin(EmotionalParticle
  AAX_CATEGORY AAX_ePlugInCategory_Effect)
 juce_add_binary_data(PrismArt HEADER_NAME PrismData.h NAMESPACE PrismData SOURCES
  Assets/OutfitMedium.ttf
- Assets/Prism/Melancholic.jpg Assets/Prism/Anxious.jpg Assets/Prism/Dreamy.jpg
- Assets/Prism/Calm.jpg Assets/Prism/Nostalgic.jpg Assets/Prism/Hopeful.jpg
- Assets/Prism/Lonely.jpg Assets/Prism/Furious.jpg)
+ Assets/Prism/Melancholic.png Assets/Prism/Anxious.png Assets/Prism/Dreamy.png
+ Assets/Prism/Calm.png Assets/Prism/Nostalgic.png Assets/Prism/Hopeful.png
+ Assets/Prism/Lonely.png Assets/Prism/Furious.png)
 set_target_properties(PrismArt PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 target_sources(EmotionalParticle PRIVATE
  Source/Plugin.cpp Source/DSP/GranularProcessor.cpp
@@ -81,6 +81,10 @@ if(BUILD_TESTING)
   add_test(NAME ${kind} COMMAND ep_${kind}_tests)
   set_tests_properties(${kind} PROPERTIES TIMEOUT 300)
  endforeach()
+ if(EP_SANITIZE)
+  # The concurrent test creates 80 editors and paints 320 frames with fully instrumented JUCE.
+  set_tests_properties(Stability PROPERTIES TIMEOUT 600)
+ endif()
  # Test binaries must not recompile JUCE: link the plugin's shared code and its modules.
  add_executable(ep_preview Tests/Render.cpp)
  target_include_directories(ep_preview PRIVATE "${JUCE_SOURCE_DIR}/modules")

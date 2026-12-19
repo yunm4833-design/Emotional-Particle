@@ -304,7 +304,15 @@ public:
   detailSliders[2].textFromValueFunction=[this](double v){return juce::String(int(std::clamp(granular::MoodPresetManager::presets[processor.getCurrentProgram()].values[4]*float(v),0.f,500.f)*float(intensity.getValue())))+" ms";};
   detailSliders[3].textFromValueFunction=[this](double v){return juce::String(int(std::clamp(granular::MoodPresetManager::presets[processor.getCurrentProgram()].values[11]+float(v),0.f,1.f)*100))+"%";};
   for(int n=0;n<4;++n)detailSliders[n].setTextValueSuffix("");
-  for(int n=4;n<12;++n)detailSliders[n].textFromValueFunction=[n](double v){return n==9?formatMix(v):n==5?(v>0?"+":"")+juce::String(v*100,0)+"%":juce::String(v,n==4?1:2);};
+  for(int n=4;n<12;++n)detailSliders[n].textFromValueFunction=[n](double v){
+   if(n==9)return formatMix(v);
+   if(n==5) {
+    const int tenths=juce::roundToInt(v*1000);
+    if(tenths==0)return juce::String("0%");
+    return (tenths>0?"+":"")+juce::String(tenths*.1,1)+"%";
+   }
+   return juce::String(v,n==4?1:2);
+  };
   canvas.addAndMakeVisible(freeze);freezeA=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",freeze);
   power.setComponentID("power");power.setTitle("Bypass");power.setClickingTogglesState(true);power.setTooltip("Bypass effect");canvas.addAndMakeVisible(power);powerA=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",power);
   for(int n=0;n<8;++n){buttons[n].setButtonText(granular::MoodPresetManager::presets[order[n]].name);buttons[n].onClick=[this,n]{selectMood(order[n]);};buttons[n].setToggleState(order[n]==selected,juce::dontSendNotification);canvas.addAndMakeVisible(buttons[n]);}
@@ -367,7 +375,7 @@ private:
   trim.setBounds(1080,71,250,28);freeze.setBounds(1180,105,130,28);power.setBounds(1368,31,45,45);
   previous.setBounds(505,40,36,33);next.setBounds(899,40,36,33);
   const int xs[]={43,43,1289,1289},ys[]={176,385,176,385};for(int n=0;n<4;++n){detailLabels[n].setBounds(xs[n],ys[n],108,24);detailSliders[n].setBounds(xs[n],ys[n]+25,108,125);}
-  for(int n=0;n<8;++n)buttons[n].setBounds(40+n*172,704,160,48);
+  for(int n=0;n<8;++n)buttons[n].setBounds(40+n*172,inlineOpen?721:704,160,48);
   const int panelTop=detailsPanelTop();
   headerDetailsButton.setBounds(610,81,220,31);
   detailsButton.setBounds(610,777,220,30);resetButton.setBounds(1170,panelTop+5,210,30);
