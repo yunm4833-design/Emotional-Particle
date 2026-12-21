@@ -1,44 +1,61 @@
-# Emotional Particle 0.6
+# Emotional Particle
 
-实时颗粒音频效果器：8 种心情、128 个固定颗粒声部、立体声 4 秒历史缓冲与冻结、800ms 参数过渡、12 个细节旋钮、响应输入声音的粒子界面。
+[English](README.md) · [0.7.0 预览版构建](https://github.com/yunm4833-design/Emotional-Particle/actions/runs/50477022116) · [0.6.3 发布页](https://github.com/yunm4833-design/Emotional-Particle/releases/tag/v0.6.3-rc1)
 
-## 0.6.2 更新
+把一条贝斯切成细碎跳动的节奏，把一段和弦拉成漂浮的声场，或是冻结一个音符，让它在左右声道之间散开。**Emotional Particle** 是一款实时颗粒音频效果器，支持 **macOS 的 AU 和 VST3**，以及 **Windows 的 VST3**。
 
-AU 版的 Sound Details 现在会在现有窗口内展开。宿主保留原来的窗口高度时，八个细节旋钮仍可见、可操作。
+![Emotional Particle 0.7.0 梦幻预设的实际播放界面](docs/preview.png)
 
-## 0.6.1 更新
+*梦幻 · Floating Memories，截自 macOS 上的 0.7.0 JUCE 插件编辑器。*
 
-中央颗粒拥有更明显的亮核与外光晕。短颗粒即使在两次刷新之间结束也会留下瞬间拖尾。输入瞬态会点亮波形，并让脉冲从中央向两端扩散。
+**版本说明**　下方截图来自 [0.7.0 开发分支](https://github.com/yunm4833-design/Emotional-Particle/tree/feature/prism-moods)。主分支和 0.6.3 发布包仍保留原来的界面。
 
-## 0.6 更新
+## 从一段声音开始
 
-- Mix 直接控制 0–100% 湿声比例。25ms 平滑结束后，0% 只输出干声，100% 只输出湿声。Output 仍负责最终电平。Intensity 继续控制颗粒随机变化。
-- 旧工程会按保存时的心情和 Intensity 换算旧 Mix 偏移。DAW 中已有的 Mix 自动化现在控制实际湿声比例。
-- 右下角附近的 − 和 + 可将整体界面缩放到 50–125%。支持窗口调整的宿主也可以拖动右下角。默认 75%，缩放比例跟随工程保存。
-- Mac 可通过 [Developer ID 签名与公证](docs/MAC-SIGNING.md) 生成公证安装器。常规 ZIP 仍使用临时签名。
+1. 把插件插入音频轨道。想做细碎的故障贝斯，可以先选 **Anxious**。想让和弦更宽、更柔和，可以从 **Dreamy** 开始。
+2. 转动 **Intensity**，控制颗粒的随机变化。打开 **Sound Details**，用 **Mix** 单独调节湿声比例。调到 0% 后只保留干声，输出增益仍然生效。
+3. 打开 **Freeze**，停止向四秒立体声缓冲区写入新声音。用 **Position**、**Pitch** 和 **Reverse** 改变这段声音的读取位置、音高和播放方向。冻结的音频不会随工程保存，想保留这段效果，请将它录制或导出为音频。
 
-## 0.5 更新
+引擎最多同时处理 128 个颗粒，心情之间用 800 毫秒平滑过渡。波形两侧有四个常用旋钮，展开 Sound Details 后还能调节另外八项参数，包括立体声宽度、音色、动态变化和失真驱动量。
 
-- 界面参数名称由约 11–13px 提高到 18–20px，旋钮数值由 15px 提高到 20px，心情按钮提高到 20px；增加文字对比度和控件空间。
-- 防止相同程序切换反复通知宿主，增加非有限参数保护和宿主旁路处理。
-- 旋钮进度弧改为填充环形扇区，避开报告栈中出现的 JUCE 路径描边调用；这是针对性缓解措施，尚不能证明报告中最初的堆损坏来源已被完全修复。
-- Windows 使用 Visual Studio 2022/MSVC 正式构建，输出调试符号供后续诊断。
-- macOS 提供 Apple Silicon + Intel 通用 VST3/AU 构建流程。
-- 增加可选 AAX 编译目标；需要自行取得 Avid SDK、完成 PACE 签名和 Pro Tools 实测。
+## 八种心情
 
-## 在 GitHub 下载
+0.7.0 将 Blender Cycles 预渲染的玻璃光球和光轨，与 JUCE 实时绘制的波形及颗粒亮点叠加。鼓点或拨弦等瞬态会点亮中央光球。发声颗粒的横向位置由声像和读取偏移决定，纵向位置跟随音高，亮度跟随包络。使用插件无需安装 Blender。[查看场景制作说明](https://github.com/yunm4833-design/Emotional-Particle/blob/feature/prism-moods/docs/PRISM.md)
 
-已发布的预览版可在 [GitHub Releases](https://github.com/yunm4833-design/Emotional-Particle/releases) 下载；预览版仍需在 Live 中复测。每次提交的构建产物可进入仓库 **Actions → Build and validate → 成功的运行记录 → Artifacts**：
+| **忧郁 · Melancholic**<br>[![忧郁 · Melancholic](docs/moods/Melancholic.png)](docs/moods/Melancholic.png) | **梦幻 · Dreamy**<br>[![梦幻 · Dreamy](docs/moods/Dreamy.png)](docs/moods/Dreamy.png) |
+| :---: | :---: |
+| **平静 · Calm**<br>[![平静 · Calm](docs/moods/Calm.png)](docs/moods/Calm.png) | **焦虑 · Anxious**<br>[![焦虑 · Anxious](docs/moods/Anxious.png)](docs/moods/Anxious.png) |
+| **怀旧 · Nostalgic**<br>[![怀旧 · Nostalgic](docs/moods/Nostalgic.png)](docs/moods/Nostalgic.png) | **希望 · Hopeful**<br>[![希望 · Hopeful](docs/moods/Hopeful.png)](docs/moods/Hopeful.png) |
+| **孤独 · Lonely**<br>[![孤独 · Lonely](docs/moods/Lonely.png)](docs/moods/Lonely.png) | **愤怒 · Furious**<br>[![愤怒 · Furious](docs/moods/Furious.png)](docs/moods/Furious.png) |
 
-- `EmotionalParticle-Windows`：Windows VST3 ZIP。
-- `EmotionalParticle-macOS`：通用 VST3 + AU ZIP。
-- `Validation-*`：测试结果、真实界面截图及 Windows 调试符号。
+<details>
+<summary>查看 AU 窗口内的 Sound Details 和完整展开界面</summary>
 
-GitHub 的 Artifacts 可能需要登录才能下载，且有保留期限。失败的运行不代表已经生成可用版本。公共构建不包含 AAX；正式发布的预览版与这些临时构建产物分开保存。
+AU 版可通过顶部或底部的 Sound Details 按钮展开面板，窗口高度保持不变。
 
-Windows 安装：关闭 Live，将完整的 `Emotional Particle.vst3` 文件夹放入 `C:\Program Files\Common Files\VST3`，覆盖旧版本后重新扫描。保留完整文件夹结构。默认插件 ID 与 0.4 一致，旧工程可识别。
+![AU 版在原窗口内显示八个细节旋钮](docs/preview-au-details.png)
 
-Mac 安装：VST3 放入 `~/Library/Audio/Plug-Ins/VST3/`，AU 的 `.component` 放入 `~/Library/Audio/Plug-Ins/Components/`。macOS 最低构建目标 11.0。CI 采用临时签名，尚未完成 Apple Developer ID 签名和公证，不能称为已公证的商业安装包。
+![展开后显示全部十二个细节旋钮](docs/preview-details.png)
+
+</details>
+
+右下角的 **− / +** 可将界面缩放到 50% 至 125%，默认 75%。每个插件实例单独记住缩放比例。宿主支持调整窗口大小时，也可以拖动窗口边角。
+
+## 下载与安装
+
+下载 **0.7.0** 请打开[已通过验证的构建页面](https://github.com/yunm4833-design/Emotional-Particle/actions/runs/50477022116)，在底部 **Artifacts** 选择 `EmotionalParticle-macOS` 或 `EmotionalParticle-Windows`，再解压里面的插件 ZIP。GitHub 可能要求登录，构建产物有保留期限。[历史发布包](https://github.com/yunm4833-design/Emotional-Particle/releases)单独列出。
+
+两个版本使用相同的插件标识和文件名。安装前请关闭宿主并备份旧版。
+
+| 平台 | 插件 | 安装目录 |
+| --- | --- | --- |
+| macOS 11 及以上，Apple 芯片和 Intel | Logic Pro 使用 AU 的 `.component` | `~/Library/Audio/Plug-Ins/Components/` |
+| macOS 11 及以上，Apple 芯片和 Intel | VST3 的 `.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| Windows 10／11 x64 | 完整的 `.vst3` 文件夹 | `C:\Program Files\Common Files\VST3` |
+
+重开宿主，必要时重新扫描。Mac 构建使用临时签名，尚未经过 Apple 公证。详见 [macOS 签名说明](docs/MAC-SIGNING.md)。公开安装包只提供上表中的格式，AAX 需要另行取得 SDK 和 PACE 签名授权。
+
+从 0.6 之前的版本升级时，插件会将旧工程中保存的 Mix 偏移量换算为湿声比例。已有的 Mix 自动化现在直接控制湿声比例，请在回放时核对。
 
 ## 本地编译
 
@@ -50,7 +67,7 @@ macOS：安装 Xcode 和命令行工具，运行 `./build-macos.sh`。生成 Uni
 
 ## 稳定性状态
 
-你提供的 Live 12.4.16 报告显示：异常为 Windows 访问违规，故障线程的栈中包含旋钮绘制、JUCE 描边及堆分配相关地址。当前是根据报告采取修复和缓解措施，仍需要在 Live 上复测，不能保证已彻底解决所有崩溃。
+Live 12.4.16 的崩溃报告显示，异常为 Windows 访问违规，故障线程的栈中包含旋钮绘制、JUCE 描边及堆分配相关地址。当前是根据报告采取修复和缓解措施，仍需要在 Live 上复测，不能保证已彻底解决所有崩溃。
 
 仓库不包含原始崩溃报告、个人工程或 Live 配置。脱敏分析和复测步骤见 [docs/STABILITY.md](docs/STABILITY.md)。
 
@@ -58,4 +75,4 @@ macOS：安装 Xcode 和命令行工具，运行 `./build-macos.sh`。生成 Uni
 
 ## 许可证
 
-原创代码 MIT；JUCE 7.0.12 使用 GPLv3 或适用的商业许可。组合后的二进制分发须遵守 JUCE 对应许可，不能因为原创代码为 MIT 就忽略它。字体 Questrial 使用 SIL OFL。AAX SDK 和 PACE 的授权条款单独适用。第三方说明见 THIRD-PARTY.md。
+原创代码 MIT；JUCE 7.0.12 使用 GPLv3 或适用的商业许可。组合后的二进制分发须遵守 JUCE 对应许可，不能因为原创代码为 MIT 就忽略它。0.6.3 使用 Questrial，0.7.0 使用 Outfit，两款字体均采用 SIL OFL。AAX SDK 和 PACE 的授权条款单独适用。第三方说明见 THIRD-PARTY.md。

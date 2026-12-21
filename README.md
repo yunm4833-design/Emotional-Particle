@@ -1,32 +1,61 @@
 # Emotional Particle
 
-A mood-driven real-time granular audio effect made with JUCE and C++17. Eight moods, 128 fixed grain voices, stereo history/freeze, 800 ms mood morphs, twelve detail controls and an audio-reactive particle interface.
+[简体中文](README-中文.md) · [0.7.0 preview builds](https://github.com/yunm4833-design/Emotional-Particle/actions/runs/50477022116) · [0.6.3 release](https://github.com/yunm4833-design/Emotional-Particle/releases/tag/v0.6.3-rc1)
 
-Version 0.6.2 opens Sound Details inside the AU editor so the controls stay visible when the host keeps the window at its current size.
+Turn a bass line into a sequence of glitch fragments, stretch a chord into a drifting cloud, or freeze a single note and scatter it across the stereo field. **Emotional Particle** is a granular audio effect for **macOS (AU and VST3)** and **Windows (VST3)**.
 
-Version 0.6.1 makes audible grains brighter and adds a short afterglow for grains that finish between display frames. Input attacks light up the waveform and send a pulse out from its centre.
+![Emotional Particle 0.7.0 playing the Dreamy preset, Floating Memories](docs/preview.png)
 
-Version 0.6 adds absolute 0–100% Mix and 50–125% interface scaling. Mix controls the wet ratio independently of Intensity, which still controls grain variation. Changes ramp over 25 ms to prevent clicks. At 0%, the signal is dry and Output trim still applies. Existing saved projects migrate their old offset to the wet ratio at the saved mood and Intensity. Existing Mix automation now sets the absolute wet ratio.
+*Dreamy · Floating Memories — captured from the 0.7.0 JUCE editor on macOS.*
 
-Use the − and + buttons near the bottom right to change interface size, or drag the resize corner where the host allows it. The default is 75%. Size is saved with the plug-in state.
+**Version guide** · The screenshots show the [0.7.0 development branch](https://github.com/yunm4833-design/Emotional-Particle/tree/feature/prism-moods). The main branch and the 0.6.3 release retain the earlier interface.
 
-Version 0.5 increases UI label/value sizes and adds host-echo regression tests, concurrent automation/editor lifecycle stress, parameter sanitisation, filled rotary arcs, and reproducible native platform builds. The plug-in IDs and parameter IDs remain compatible with 0.4.
+## Play the effect
 
-| Platform | Formats | Build target |
+1. Insert the effect on an audio track. Start with **Anxious** for chopped bass or **Dreamy** for a wide, shimmering texture.
+2. Turn **Intensity** to change how much the grains vary. Open **Sound Details** and use **Mix** to set the wet signal independently. At 0%, only the dry signal passes through the output trim.
+3. Engage **Freeze** to stop writing to the four-second stereo buffer. Explore the captured sound with **Position**, **Pitch** and **Reverse**. Render the track to keep a frozen passage, since the audio buffer is not saved in the project.
+
+The engine supports 128 simultaneous grains and morphs between moods over 800 ms. Four controls flank the display. Sound Details reveals eight more, including width, tone, motion and drive.
+
+## Eight moods
+
+The 0.7.0 editor combines embedded Blender Cycles renders with a live waveform and individual grain lights. Attacks brighten the central orb. Grain position follows pan, read offset and pitch, while brightness follows the envelope. Blender is only needed to [rebuild the artwork](https://github.com/yunm4833-design/Emotional-Particle/blob/feature/prism-moods/docs/PRISM.md).
+
+| **Melancholic**<br>[![Melancholic](docs/moods/Melancholic.png)](docs/moods/Melancholic.png) | **Dreamy**<br>[![Dreamy](docs/moods/Dreamy.png)](docs/moods/Dreamy.png) |
+| :---: | :---: |
+| **Calm**<br>[![Calm](docs/moods/Calm.png)](docs/moods/Calm.png) | **Anxious**<br>[![Anxious](docs/moods/Anxious.png)](docs/moods/Anxious.png) |
+| **Nostalgic**<br>[![Nostalgic](docs/moods/Nostalgic.png)](docs/moods/Nostalgic.png) | **Hopeful**<br>[![Hopeful](docs/moods/Hopeful.png)](docs/moods/Hopeful.png) |
+| **Lonely**<br>[![Lonely](docs/moods/Lonely.png)](docs/moods/Lonely.png) | **Furious**<br>[![Furious](docs/moods/Furious.png)](docs/moods/Furious.png) |
+
+<details>
+<summary>Sound Details in the AU and expanded editors</summary>
+
+The AU panel opens inside the existing window. Use either Sound Details button to toggle it.
+
+![AU controls in a fixed-height window](docs/preview-au-details.png)
+
+![Expanded editor with all twelve controls](docs/preview-details.png)
+
+</details>
+
+Use the **− / +** buttons to scale the editor from 50% to 125%. The default is 75%. Each instance remembers its size. Hosts that support resizing also allow corner dragging.
+
+## Download and install
+
+For **0.7.0**, open the [validated build](https://github.com/yunm4833-design/Emotional-Particle/actions/runs/50477022116) and scroll to **Artifacts**. Choose `EmotionalParticle-macOS` or `EmotionalParticle-Windows`, then unpack the ZIP inside. GitHub may require sign-in and artifacts expire. [Versioned releases](https://github.com/yunm4833-design/Emotional-Particle/releases) are listed separately.
+
+Close the host and back up your existing bundle before installing. Both versions use the same plug-in IDs and filenames.
+
+| Host platform | Bundle | Destination |
 | --- | --- | --- |
-| Windows 10/11 | VST3, Standalone | MSVC 2022 x64 |
-| macOS 11+ | VST3, AU, Standalone | Universal arm64 + x86_64 |
-| Windows/macOS with licensed Avid SDK | AAX (optional) | Requires separate SDK, PACE signing and Pro Tools validation |
+| macOS 11+ · Apple Silicon and Intel | AU · `.component` for Logic Pro | `~/Library/Audio/Plug-Ins/Components/` |
+| macOS 11+ · Apple Silicon and Intel | VST3 · `.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| Windows 10/11 · x64 | VST3 · complete `.vst3` folder | `C:\Program Files\Common Files\VST3` |
 
-![Actual 0.5 JUCE interface](docs/preview.png)
+Reopen the host and rescan if needed. The Mac builds use ad hoc signing and have no Apple notarization. See [macOS signing](docs/MAC-SIGNING.md). AAX requires a separate licensed SDK and PACE signing. Public packages include only the formats above.
 
-## Download builds
-
-Published previews are available in [GitHub Releases](https://github.com/yunm4833-design/Emotional-Particle/releases). They are development builds that still need a Live retest. For per-commit builds, open **Actions → Build and validate → a successful run → Artifacts**. Download `EmotionalParticle-Windows` or `EmotionalParticle-macOS`, then extract the inner plug-in ZIP. A GitHub sign-in may be required for Actions artifacts. Artifacts are retained by GitHub's retention policy; they are separate from the versioned Release assets. A failed job does not establish a working binary. AAX is not included in public CI artifacts.
-
-Windows: copy the complete `Emotional Particle.vst3` bundle into `C:\Program Files\Common Files\VST3`, replace the old copy while Live is closed, then rescan in Live. The inner `.vst3` file alone is not the complete bundle.
-
-macOS: copy `.vst3` into `~/Library/Audio/Plug-Ins/VST3/` and `.component` into `~/Library/Audio/Plug-Ins/Components/`. CI binaries are ad-hoc signed development builds, not Apple Developer ID signed/notarized releases. See [macOS signing and notarization](docs/MAC-SIGNING.md) for the Developer ID installer workflow. AAX needs a separate licensed installation/signing process.
+Projects from before 0.6 migrate their saved Mix offset to an absolute wet percentage. Check existing Mix automation because its normalized values now control the wet percentage directly.
 
 ## Build
 
@@ -54,4 +83,4 @@ The visualizer targets 60 Hz and draws artistic amplitude-reactive motes in addi
 
 ## License
 
-Original code: MIT, see LICENSE. JUCE 7.0.12 uses GPLv3 or a suitable JUCE commercial license. Distributed combined binaries must comply with the chosen JUCE license; an MIT license for original code alone does not make JUCE binaries proprietary. The build fetches complete pinned JUCE source and documents local changes. Embedded Questrial font: SIL OFL. Retain all third-party notices. Avid SDK/PACE terms are separate.
+Original code: MIT, see LICENSE. JUCE 7.0.12 uses GPLv3 or a suitable JUCE commercial license. Distributed combined binaries must comply with the chosen JUCE license; an MIT license for original code alone does not make JUCE binaries proprietary. The build fetches complete pinned JUCE source and documents local changes. Questrial (0.6.3) and Outfit (0.7.0) use the SIL Open Font License. Retain all third-party notices. Avid SDK/PACE terms are separate.
